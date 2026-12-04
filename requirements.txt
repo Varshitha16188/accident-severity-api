@@ -1,8 +1,16 @@
-fastapi==0.165.0
-uvicorn==0.54.0
-scikit-learn==1.7.2
-imbalanced-learn==0.14.0
-numpy==2.3.5
-pandas==2.3.3
-scipy==1.16.3
-joblib==1.5.2
+# --- Model packages: replace these 5 lines with the exact versions from your notebook ---
+# (example: scikit-learn==1.5.2). Without a version, the newest one is installed.
+scikit-learn
+imbalanced-learn
+joblib
+pandas
+numpy
+# --- Web app ---
+fastapi
+uvicorn
+pydantic>=2
+# --- Database, .env file, India time ---
+pymysql
+cryptography
+python-dotenv
+tzdata
