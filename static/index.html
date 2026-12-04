@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taluka Trauma Readiness</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header class="top"><div class="wrap bar">
+  <a class="brand" href="index.html" data-i18n="brand">Taluka Trauma Readiness</a>
+  <nav><a class="on" href="index.html" data-i18n="nav_dashboard">Dashboard</a><a href="form.html" data-i18n="nav_add">Add taluka</a><a href="lang.html" data-langlink data-i18n="nav_language">Language</a></nav>
+</div></header>
+<main class="wrap">
+  <div class="head">
+    <div><h1 data-i18n="idx_h1">Talukas</h1><p class="muted" data-i18n="idx_sub">Open a taluka to see its data, or run an analysis of likely accident severity.</p></div>
+    <a class="btn" href="form.html" data-i18n="nav_add">Add taluka</a>
+  </div>
+  <div id="msg"></div>
+  <div id="stats" class="stats"></div>
+  <div class="panel mappanel">
+    <div class="mapbar"><h2 data-i18n="map_title">Risk map</h2><p class="muted" data-i18n="map_sub">Colour shows the severity at the last analysis. Click a marker for details.</p></div>
+    <div id="map"></div>
+    <div id="legend" class="legend"></div>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th data-i18n="th_taluka">Taluka</th><th data-i18n="th_district">District</th><th data-i18n="th_last">Last analysis</th><th data-i18n="th_updated">Data updated</th><th></th></tr></thead>
+    <tbody id="rows"><tr><td colspan="5" class="empty" data-i18n="loading_list">Loading talukas...</td></tr></tbody>
+  </table></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+setTitle("nav_dashboard");
+async function loadList() {
+  try {
+    const list = await api("/talukas");
+    const serious = list.filter(x => x.last_severity >= 3).length;
+    const notYet = list.filter(x => !x.last_severity).length;
+    document.getElementById("stats").innerHTML =
+      `<div><b>${list.length}</b>${t("stat_talukas")}</div><div><b>${serious}</b>${t("stat_serious")}</div><div><b>${notYet}</b>${t("stat_notyet")}</div>`;
+    try { drawTalukaMap(list); } catch (_) { mapFailed("map"); }
+    document.getElementById("rows").innerHTML = list.length ? list.map(x => `
+      <tr>
+        <td><strong>${esc(x.name)}</strong></td><td>${esc(x.district)}</td>
+        <td>${sevBadge(x.last_severity)}</td><td>${fmtDate(x.updated_at)}</td>
+        <td class="act"><a class="btn ghost" href="view.html?id=${x.taluka_id}">${t("btn_view")}</a>
+        <a class="btn" href="analysis.html?id=${x.taluka_id}">${t("btn_run")}</a>
+        <button class="btn danger" data-id="${x.taluka_id}" data-name="${esc(x.name)}">${t("btn_delete")}</button></td>
+      </tr>`).join("")
+      : `<tr><td colspan="5" class="empty">${t("empty_a")} <a href="form.html">${t("empty_link")}</a> ${t("empty_b")}</td></tr>`;
+  } catch (e) {
+    showError(t("err_load") + " " + e.message);
+    document.getElementById("rows").innerHTML = "";
+  }
+}
+
+document.getElementById("rows").addEventListener("click", async ev => {
+  const b = ev.target.closest("button[data-id]");
+  if (!b) return;
+  if (await deleteTaluka(b.dataset.id, b.dataset.name)) {
+    document.getElementById("msg").innerHTML = "";
+    loadList();
+  }
+});
+
+loadList();
+</script>
+</body></html>

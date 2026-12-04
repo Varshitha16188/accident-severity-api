@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taluka Trauma Readiness</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header class="top"><div class="wrap bar">
+  <a class="brand" href="index.html" data-i18n="brand">Taluka Trauma Readiness</a>
+  <nav><a href="index.html" data-i18n="nav_dashboard">Dashboard</a><a class="on" href="form.html" data-i18n="nav_add">Add taluka</a><a href="lang.html" data-langlink data-i18n="nav_language">Language</a></nav>
+</div></header>
+<main class="wrap">
+  <div class="head"><div><h1 id="title" data-i18n="form_add">Add taluka</h1>
+    <p class="muted" data-i18n="form_sub">Save the taluka's details here. Analysis always uses the latest saved values.</p></div></div>
+  <div id="msg"></div>
+  <form id="f">
+    <div class="panel"><h2 data-i18n="sec_resources">Taluka and emergency resources</h2><div class="fields">
+      <div><label for="name" data-i18n="lbl_name">Taluka name</label><input type="text" id="name" required></div>
+      <div><label for="district" data-i18n="lbl_district">District</label><input type="text" id="district" required></div>
+      <div><label for="ambulances" data-i18n="lbl_amb">Ambulances</label><input type="number" id="ambulances" min="0" step="1" required></div>
+      <div><label for="trauma_beds" data-i18n="lbl_beds">Trauma beds</label><input type="number" id="trauma_beds" min="0" step="1" required></div>
+      <div><label for="nearest_trauma_centre" data-i18n="lbl_centre">Nearest trauma centre</label><input type="text" id="nearest_trauma_centre"></div>
+    </div></div>
+    <div class="panel"><h2 data-i18n="sec_location">Location and roads</h2><div class="fields">
+      <div><label for="start_lat" data-i18n="lbl_lat">Latitude</label><input type="number" id="start_lat" step="any" required></div>
+      <div><label for="start_lng" data-i18n="lbl_lng">Longitude</label><input type="number" id="start_lng" step="any" required></div>
+    </div><div class="checks" style="margin-top:16px">
+      <label><input type="checkbox" id="traffic_signal"> <span data-i18n="chk_signal">Traffic signal</span></label>
+      <label><input type="checkbox" id="crossing"> <span data-i18n="chk_crossing">Pedestrian crossing</span></label>
+      <label><input type="checkbox" id="junction"> <span data-i18n="chk_junction">Junction</span></label>
+      <label><input type="checkbox" id="stop_sign"> <span data-i18n="chk_stop">Stop sign</span></label>
+    </div></div>
+    <div class="panel"><h2 data-i18n="sec_weather">Weather</h2><div class="fields">
+      <div><label for="weather_group" data-i18n="lbl_cond">Conditions</label><select id="weather_group"></select></div>
+      <div><label for="temperature_f" data-i18n="lbl_temp">Temperature (°F)</label><input type="number" id="temperature_f" step="any" required></div>
+      <div><label for="pressure_in" data-i18n="lbl_press">Pressure (inches)</label><input type="number" id="pressure_in" step="any" required></div>
+      <div><label for="humidity_pct" data-i18n="lbl_hum">Humidity (%)</label><input type="number" id="humidity_pct" min="0" max="100" step="any" required></div>
+      <div><label for="wind_speed_mph" data-i18n="lbl_wind">Wind speed (mph)</label><input type="number" id="wind_speed_mph" min="0" step="any" required></div>
+      <div><label for="visibility_mi" data-i18n="lbl_vis">Visibility (miles)</label><input type="number" id="visibility_mi" min="0" step="any" required></div>
+    </div></div>
+    <p class="note" data-i18n="form_note">Hour, day and month are filled in automatically when you run an analysis.</p>
+    <div class="actions"><button class="btn" type="submit" id="save" data-i18n="btn_save">Save taluka</button>
+      <a class="btn ghost" href="index.html" data-i18n="btn_cancel">Cancel</a></div>
+  </form>
+</main>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+const TEXT = ["name", "district", "nearest_trauma_centre"];
+const INTS = ["ambulances", "trauma_beds"];
+const NUMS = ["start_lat", "start_lng", "temperature_f", "pressure_in", "humidity_pct", "wind_speed_mph", "visibility_mi"];
+const FLAGS = ["traffic_signal", "crossing", "junction", "stop_sign"];
+const id = param("id");
+const $ = k => document.getElementById(k);
+
+setTitle(id ? "form_edit" : "form_add");
+$("weather_group").innerHTML = Object.entries(WEATHER).map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+
+(async () => {
+  if (!id) return;
+  $("title").textContent = t("form_edit");
+  $("save").textContent = t("btn_savechg");
+  try {
+    const x = await api("/talukas/" + id);
+    [...TEXT, ...INTS, ...NUMS, "weather_group"].forEach(k => { $(k).value = x[k] ?? ""; });
+    FLAGS.forEach(k => { $(k).checked = !!x[k]; });
+  } catch (e) { showError(e.message); }
+})();
+
+$("f").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const body = { weather_group: $("weather_group").value };
+  TEXT.forEach(k => body[k] = $(k).value.trim());
+  INTS.forEach(k => body[k] = parseInt($(k).value, 10));
+  NUMS.forEach(k => body[k] = parseFloat($(k).value));
+  FLAGS.forEach(k => body[k] = $(k).checked ? 1 : 0);
+  $("save").disabled = true;
+  try {
+    const res = await api(id ? "/talukas/" + id : "/talukas", { method: id ? "PUT" : "POST", body: JSON.stringify(body) });
+    location.href = "view.html?id=" + res.taluka_id;
+  } catch (e) { showError(e.message); $("save").disabled = false; window.scrollTo(0, 0); }
+});
+</script>
+</body></html>

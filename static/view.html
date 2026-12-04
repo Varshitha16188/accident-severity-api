@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taluka Trauma Readiness</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header class="top"><div class="wrap bar">
+  <a class="brand" href="index.html" data-i18n="brand">Taluka Trauma Readiness</a>
+  <nav><a href="index.html" data-i18n="nav_dashboard">Dashboard</a><a href="form.html" data-i18n="nav_add">Add taluka</a><a href="lang.html" data-langlink data-i18n="nav_language">Language</a></nav>
+</div></header>
+<main class="wrap">
+  <div id="msg"></div>
+  <div id="page"><p class="muted" data-i18n="loading">Loading...</p></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+(async () => {
+  setTitle("btn_view");
+  const id = param("id");
+  const page = document.getElementById("page");
+  if (!id) { showError(t("err_noselect")); page.innerHTML = ""; return; }
+  try {
+    const x = await api("/talukas/" + id);
+    page.innerHTML = `
+      <div class="head">
+        <div><h1>${esc(x.name)}</h1><p class="muted">${esc(t("view_sub", { district: x.district, date: fmtDate(x.updated_at) }))}</p></div>
+        <div class="actions" style="margin:0">
+          <a class="btn ghost" href="index.html">${t("back_dash")}</a>
+          <a class="btn ghost" href="form.html?id=${x.taluka_id}">${t("btn_edit")}</a>
+          <a class="btn" href="analysis.html?id=${x.taluka_id}">${t("btn_run")}</a>
+          <button class="btn danger" id="del">${t("btn_delete")}</button>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="panel"><h2>${t("sec_res_view")}</h2><dl>
+          <dt>${t("lbl_amb")}</dt><dd>${x.ambulances}</dd>
+          <dt>${t("lbl_beds")}</dt><dd>${x.trauma_beds}</dd>
+          <dt>${t("lbl_centre")}</dt><dd>${esc(x.nearest_trauma_centre) || t("not_entered")}</dd></dl></div>
+        <div class="panel"><h2>${t("sec_location")}</h2><dl>
+          <dt>${t("lbl_lat")}</dt><dd>${x.start_lat}</dd><dt>${t("lbl_lng")}</dt><dd>${x.start_lng}</dd>
+          <dt>${t("chk_signal")}</dt><dd>${yesNo(x.traffic_signal)}</dd><dt>${t("chk_crossing")}</dt><dd>${yesNo(x.crossing)}</dd>
+          <dt>${t("chk_junction")}</dt><dd>${yesNo(x.junction)}</dd><dt>${t("chk_stop")}</dt><dd>${yesNo(x.stop_sign)}</dd></dl></div>
+        <div class="panel"><h2>${t("sec_weather")}</h2><dl>
+          <dt>${t("lbl_cond")}</dt><dd>${WEATHER[x.weather_group] || esc(x.weather_group)}</dd>
+          <dt>${t("dt_temp")}</dt><dd>${x.temperature_f} °F</dd><dt>${t("dt_press")}</dt><dd>${x.pressure_in} in</dd>
+          <dt>${t("dt_hum")}</dt><dd>${x.humidity_pct} %</dd><dt>${t("dt_wind")}</dt><dd>${x.wind_speed_mph} mph</dd>
+          <dt>${t("dt_vis")}</dt><dd>${x.visibility_mi} mi</dd></dl></div>
+      </div>
+      <div class="panel mappanel"><div class="mapbar"><h2>${t("map_location")}</h2></div><div id="map" class="small"></div></div>
+      <p class="note">${t("view_note")}</p>`;
+    drawSingleMap(x.start_lat, x.start_lng);
+    document.getElementById("del").addEventListener("click", async () => {
+      if (await deleteTaluka(x.taluka_id, x.name)) location.href = "index.html";
+    });
+  } catch (e) { showError(e.message); page.innerHTML = ""; }
+})();
+</script>
+</body></html>

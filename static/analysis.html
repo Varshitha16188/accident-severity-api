@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taluka Trauma Readiness</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header class="top"><div class="wrap bar">
+  <a class="brand" href="index.html" data-i18n="brand">Taluka Trauma Readiness</a>
+  <nav><a href="index.html" data-i18n="nav_dashboard">Dashboard</a><a href="form.html" data-i18n="nav_add">Add taluka</a><a href="lang.html" data-langlink data-i18n="nav_language">Language</a></nav>
+</div></header>
+<main class="wrap">
+  <div id="msg"></div>
+  <div id="page"><p class="muted" data-i18n="running">Running analysis...</p></div>
+</main>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+(async () => {
+  setTitle("btn_run");
+  const id = param("id");
+  const page = document.getElementById("page");
+  if (!id) { showError(t("err_noselect")); page.innerHTML = ""; return; }
+  try {
+    const r = await api("/analysis/" + id);
+    const s = SEV[r.severity], top = Math.max(...r.probabilities.map(p => p.probability));
+    const d = r.data_used, f = r.analysed_for;
+    const roads = [d.traffic_signal && t("chk_signal"), d.crossing && t("chk_crossing"), d.junction && t("chk_junction"), d.stop_sign && t("chk_stop")].filter(Boolean).join(", ") || t("none");
+    page.innerHTML = `
+      <div class="head">
+        <div><h1>${esc(r.taluka.name)}</h1><p class="muted">${esc(t("an_sub", { district: r.taluka.district, asof: fmtDate(new Date()), date: fmtDate(r.data_updated_at) }))}</p></div>
+        <div class="actions" style="margin:0">
+          <a class="btn ghost" href="index.html">${t("back_dash")}</a>
+          <a class="btn ghost" href="view.html?id=${id}">${t("btn_viewdata")}</a>
+          <button class="btn" onclick="location.reload()">${t("btn_again")}</button>
+        </div>
+      </div>
+      <div class="result">
+        <div class="sev ${s.cls}"><div class="small">${t("pred_sev")}</div><div class="num">${r.severity}</div><div class="lbl">${s.label}</div></div>
+        <div class="panel" style="margin:0">
+          <h2>${t("rec_action")}</h2><p class="action">${esc(t("action_" + r.severity))}</p>
+          <h2>${t("chance")}</h2>
+          <div class="bars">${r.probabilities.map(p => `
+            <div class="row ${p.probability === top ? "top" : ""}"><span>${p.severity} ${SEV[p.severity].label}</span>
+            <div class="track"><div class="fill" style="width:${(p.probability * 100).toFixed(1)}%"></div></div>
+            <span>${(p.probability * 100).toFixed(1)}%</span></div>`).join("")}</div>
+          ${r.thresholds_used ? `<p class="note">${t("thr_note")}</p>` : ""}
+        </div>
+      </div>
+      <div class="grid">
+        <div class="panel"><h2>${t("data_used")}</h2><dl>
+          <dt>${t("lbl_cond")}</dt><dd>${WEATHER[d.weather_group] || esc(d.weather_group)}</dd>
+          <dt>${t("dt_temp")}</dt><dd>${d.temperature_f} °F</dd><dt>${t("dt_press")}</dt><dd>${d.pressure_in} in</dd>
+          <dt>${t("dt_hum")}</dt><dd>${d.humidity_pct} %</dd><dt>${t("dt_wind")}</dt><dd>${d.wind_speed_mph} mph</dd>
+          <dt>${t("dt_vis")}</dt><dd>${d.visibility_mi} mi</dd>
+          <dt>${t("dt_roads")}</dt><dd>${esc(roads)}</dd></dl></div>
+        <div class="panel"><h2>${t("time_used")}</h2><dl>
+          <dt>${t("hour")}</dt><dd>${f.hour}:00</dd><dt>${t("day")}</dt><dd>${localDay(f.day)}</dd><dt>${t("month")}</dt><dd>${localMonth(f.month)}</dd></dl>
+          <h2 style="margin-top:18px">${t("earlier")}</h2>
+          ${r.history.length ? `<dl>${r.history.map(h => `<dt>${fmtDate(h.analysed_at)}</dt><dd>${sevBadge(h.severity)}</dd>`).join("")}</dl>` : `<p class="muted">${t("first")}</p>`}
+        </div>
+      </div>`;
+  } catch (e) { showError(e.message); page.innerHTML = ""; }
+})();
+</script>
+</body></html>

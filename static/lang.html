@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Select language</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<main class="wrap langpage">
+  <div class="panel langbox">
+    <h1>Taluka Trauma Readiness</h1>
+    <p class="muted">तालुका ट्रॉमा तैयारी &nbsp;·&nbsp; తాలూకా ట్రామా సంసిద్ధత</p>
+    <h2 class="langq">Select app language</h2>
+    <p class="langq2">ऐप की भाषा चुनें</p>
+    <p class="langq2">యాప్ భాషను ఎంచుకోండి</p>
+    <div id="choices" class="langchoices"></div>
+  </div>
+</main>
+<script src="i18n.js"></script>
+<script>
+const next = (() => {
+  const n = new URLSearchParams(location.search).get("next") || "index.html";
+  return /^[A-Za-z0-9_-]+\.html(\?[A-Za-z0-9_=&.%-]*)?$/.test(n) ? n : "index.html";
+})();
+const box = document.getElementById("choices");
+box.innerHTML = Object.entries(LANGS).map(([k, v]) => `<button class="btn lang" data-lang="${k}">${v.name}</button>`).join("");
+box.addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-lang]");
+  if (!b) return;
+  setLang(b.dataset.lang);
+  location.href = next;
+});
+</script>
+</body></html>
